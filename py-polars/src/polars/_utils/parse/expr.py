@@ -9,6 +9,7 @@ from polars import functions as F
 from polars._dependencies import _check_for_numpy
 from polars._dependencies import numpy as np
 from polars._utils.various import qualified_type_name
+from polars._warnings import issue_warning
 from polars.exceptions import ComputeError
 
 with contextlib.suppress(ImportError):  # Module not available when building docs
@@ -301,6 +302,14 @@ def _parse_named_inputs(
     named_inputs: dict[str, IntoExpr], *, structify: bool = False
 ) -> Iterable[PyExpr]:
     for name, input in named_inputs.items():
+        if name == "maintain_order" and isinstance(input, bool):
+            issue_warning(
+                "`maintain_order` is not an option of select(), with_columns() or agg() "
+                'and will create a column named "maintain_order". '
+                "Did you mean `group_by(..., maintain_order=True)`? To create this "
+                f'column intentionally, use `pl.lit({input}).alias("maintain_order")`.',
+                UserWarning,
+            )
         yield parse_into_expression(input, structify=structify).alias(name)
 
 

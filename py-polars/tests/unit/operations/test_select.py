@@ -102,3 +102,17 @@ def test_select_scalars_multiple_chunks() -> None:
         expected,
     )
     assert_frame_equal(df.select("a", *exprs[:2]), df.select_seq("a", *exprs[:2]))
+
+
+def test_maintain_order_named_expr_warning() -> None:
+    df = pl.DataFrame({"a": [1, 2], "b": [3, 4]})
+    msg = "`maintain_order` is not an option"
+    with pytest.warns(UserWarning, match=msg):
+        out = df.select(pl.col("a"), maintain_order=True)
+    assert out.columns == ["a", "maintain_order"]
+    with pytest.warns(UserWarning, match=msg):
+        out = df.with_columns(pl.col("a"), maintain_order=True)
+    assert out.columns == ["a", "b", "maintain_order"]
+    with pytest.warns(UserWarning, match=msg):
+        out = df.group_by("a").agg(pl.col("b").sum(), maintain_order=True)
+    assert out.columns == ["a", "b", "maintain_order"]
